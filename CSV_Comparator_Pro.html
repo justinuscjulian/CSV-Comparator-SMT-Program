@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSV Comparator Pro</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: rgba(30, 41, 59, 0.8);
+            --bg-glass: rgba(255, 255, 255, 0.05);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: rgba(148, 163, 184, 0.1);
+            --shadow-color: rgba(0, 0, 0, 0.3);
+            
+            --gradient-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #d946ef 100%);
+            --gradient-success: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+            --gradient-danger: linear-gradient(135deg, #ef4444 0%, #f87171 100%);
+            --gradient-warning: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+            --gradient-info: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+            
+            --added: #10b981;
+            --added-bg: rgba(16, 185, 129, 0.15);
+            --deleted: #ef4444;
+            --deleted-bg: rgba(239, 68, 68, 0.15);
+            --modified: #f59e0b;
+            --modified-bg: rgba(245, 158, 11, 0.15);
+            
+            --space-xs: 0.5rem;
+            --space-sm: 0.75rem;
+            --space-md: 1rem;
+            --space-lg: 1.5rem;
+            --space-xl: 2rem;
+            --space-2xl: 3rem;
+            
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 24px;
+            --radius-full: 9999px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+            background-image: 
+                radial-gradient(ellipse at 0% 0%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 100% 100%, rgba(217, 70, 239, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(139, 92, 246, 0.05) 0%, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-secondary); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: var(--space-xl); }
+
+        .header {
+            text-align: center;
+            margin-bottom: var(--space-2xl);
+            padding: var(--space-2xl) 0;
+        }
+
+        .logo-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: var(--space-xs) var(--space-md);
+            background: var(--bg-glass);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-full);
+            margin-bottom: var(--space-lg);
+            backdrop-filter: blur(10px);
+        }
+
+        .logo-icon {
+            width: 24px;
+            height: 24px;
+            background: var(--gradient-primary);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .logo-text {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: var(--space-sm);
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.125rem;
+            font-weight: 400;
+        }
+
+        .focus-chips {
+            display: flex;
+            justify-content: center;
+            gap: var(--space-sm);
+            margin-top: var(--space-lg);
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            padding: var(--space-xs) var(--space-md);
+            background: var(--bg-glass);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-full);
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .chip::before {
+            content: '●';
+            margin-right: 6px;
+            color: #6366f1;
+        }
+
+        .upload-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: var(--space-lg);
+            margin-bottom: var(--space-xl);
+        }
+
+        .upload-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: var(--space-xl);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(20px);
+        }
+
+        .upload-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient-primary);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .upload-card:hover::before { opacity: 1; }
+
+        .upload-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px var(--shadow-color);
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        .upload-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+            margin-bottom: var(--space-lg);
+        }
+
+        .upload-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .upload-icon.before {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(37, 99, 235, 0.2) 100%);
+        }
+
+        .upload-icon.after {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.2) 0%, rgba(124, 58, 237, 0.2) 100%);
+        }
+
+        .upload-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .upload-subtitle {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .dropzone {
+            border: 2px dashed var(--border-color);
+            border-radius: var(--radius-md);
+            padding: var(--space-2xl);
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dropzone::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--gradient-primary);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .dropzone:hover, .dropzone.dragover {
+            border-color: #6366f1;
+            background: var(--bg-glass);
+        }
+
+        .dropzone.dragover::before { opacity: 0.05; }
+
+        .dropzone-content { position: relative; z-index: 1; }
+
+        .dropzone-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto var(--space-md);
+            background: var(--bg-glass);
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .dropzone-text {
+            font-size: 0.9375rem;
+            color: var(--text-secondary);
+            margin-bottom: var(--space-xs);
+        }
+
+        .dropzone-hint {
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+        }
+
+        .file-input {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            cursor: pointer;
+        }
+
+        .file-selected {
+            display: none;
+            align-items: center;
+            gap: var(--space-md);
+            padding: var(--space-md);
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: var(--radius-md);
+            margin-top: var(--space-md);
+        }
+
+        .file-selected.show { display: flex; }
+
+        .file-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--gradient-success);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .file-info { flex: 1; text-align: left; }
+
+        .file-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.9375rem;
+        }
+
+        .file-size { font-size: 0.8125rem; color: var(--text-muted); }
+
+        .action-section {
+            display: flex;
+            justify-content: center;
+            gap: var(--space-md);
+            margin-bottom: var(--space-xl);
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-sm);
+            padding: var(--space-md) var(--space-xl);
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .btn:hover::before { left: 100%; }
+
+        .btn-primary {
+            background: var(--gradient-primary);
+            color: white;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.5);
+        }
+
+        .btn-secondary {
+            background: var(--bg-glass);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(99, 102, 241, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn-icon { font-size: 1.25rem; }
+
+        .error-msg {
+            display: none;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: var(--radius-md);
+            padding: var(--space-md) var(--space-lg);
+            margin-bottom: var(--space-lg);
+            text-align: center;
+            color: #f87171;
+            font-weight: 500;
+        }
+
+        .error-msg.show { display: block; animation: shake 0.5s ease; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-md);
+            margin-bottom: var(--space-xl);
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(20px);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px var(--shadow-color);
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
+        .stat-card.total::after { background: var(--gradient-info); }
+        .stat-card.added::after { background: var(--gradient-success); }
+        .stat-card.deleted::after { background: var(--gradient-danger); }
+        .stat-card.modified::after { background: var(--gradient-warning); }
+        .stat-card:hover::after { width: 100%; opacity: 0.1; }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: var(--space-md);
+        }
+
+        .stat-card.total .stat-icon { background: rgba(59, 130, 246, 0.15); }
+        .stat-card.added .stat-icon { background: var(--added-bg); }
+        .stat-card.deleted .stat-icon { background: var(--deleted-bg); }
+        .stat-card.modified .stat-icon { background: var(--modified-bg); }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: var(--space-xs);
+            line-height: 1;
+        }
+
+        .stat-card.total .stat-value { color: #60a5fa; }
+        .stat-card.added .stat-value { color: var(--added); }
+        .stat-card.deleted .stat-value { color: var(--deleted); }
+        .stat-card.modified .stat-value { color: var(--modified); }
+
+        .stat-label {
+            font-size: 0.9375rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .section { margin-bottom: var(--space-xl); }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+            margin-bottom: var(--space-lg);
+        }
+
+        .section-icon {
+            width: 44px;
+            height: 44px;
+            background: var(--gradient-primary);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .section-title {
+            font-size: 1.375rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .section-subtitle {
+            font-size: 0.9375rem;
+            color: var(--text-muted);
+        }
+
+        .table-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            backdrop-filter: blur(20px);
+        }
+
+        .table-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: var(--space-md) var(--space-lg);
+            background: var(--bg-glass);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .table-info { font-size: 0.875rem; color: var(--text-muted); }
+
+        .table-scroll {
+            overflow-x: auto;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9375rem;
+        }
+
+        thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        th {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-align: left;
+            padding: var(--space-md) var(--space-lg);
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.8125rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        td {
+            padding: var(--space-md) var(--space-lg);
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        tbody tr { transition: background 0.2s ease; }
+        tbody tr:hover { background: var(--bg-glass); }
+        tbody tr:last-child td { border-bottom: none; }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: var(--space-xs) var(--space-md);
+            border-radius: var(--radius-full);
+            font-size: 0.8125rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .status-badge::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .status-added { background: var(--added-bg); color: var(--added); }
+        .status-added::before { background: var(--added); box-shadow: 0 0 8px var(--added); }
+
+        .status-deleted { background: var(--deleted-bg); color: var(--deleted); }
+        .status-deleted::before { background: var(--deleted); box-shadow: 0 0 8px var(--deleted); }
+
+        .status-modified { background: var(--modified-bg); color: var(--modified); }
+        .status-modified::before { background: var(--modified); box-shadow: 0 0 8px var(--modified); }
+
+        .diff-container {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            flex-wrap: wrap;
+        }
+
+        .diff-old {
+            padding: 2px var(--space-sm);
+            background: var(--deleted-bg);
+            color: var(--deleted);
+            border-radius: var(--radius-sm);
+            text-decoration: line-through;
+            font-size: 0.875rem;
+        }
+
+        .diff-new {
+            padding: 2px var(--space-sm);
+            background: var(--added-bg);
+            color: var(--added);
+            border-radius: var(--radius-sm);
+            font-size: 0.875rem;
+        }
+
+        .diff-arrow { color: var(--text-muted); font-size: 1rem; }
+
+        .qty-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: var(--space-xs) var(--space-md);
+            background: var(--gradient-primary);
+            color: white;
+            border-radius: var(--radius-full);
+            font-weight: 600;
+            font-size: 0.875rem;
+            min-width: 60px;
+        }
+
+        .movement-arrow {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            background: var(--bg-glass);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        .empty-state { text-align: center; padding: var(--space-2xl); }
+
+        .empty-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto var(--space-lg);
+            background: var(--bg-glass);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+        }
+
+        .empty-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: var(--space-xs);
+        }
+
+        .empty-text { color: var(--text-muted); }
+
+        .loading {
+            display: none;
+            justify-content: center;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: var(--space-xl);
+        }
+
+        .loading.show { display: flex; }
+
+        .loading-dot {
+            width: 12px;
+            height: 12px;
+            background: var(--gradient-primary);
+            border-radius: 50%;
+            animation: loading-bounce 1.4s ease-in-out infinite both;
+        }
+
+        .loading-dot:nth-child(1) { animation-delay: -0.32s; }
+        .loading-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes loading-bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        #resultArea { display: none; }
+        #resultArea.show { display: block; animation: fadeInUp 0.5s ease; }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2rem; }
+            .container { padding: var(--space-md); }
+            .upload-section { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .btn { width: 100%; }
+        }
+
+        .highlight {
+            background: rgba(99, 102, 241, 0.2);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        td.emphasized {
+            font-weight: 600;
+            color: #60a5fa;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo-badge">
+                <div class="logo-icon">📊</div>
+                <span class="logo-text">CSV Comparator Pro</span>
+            </div>
+            <h1>Compare Your Data</h1>
+            <p class="subtitle">Compare and analyze changes between two CSV files with ease</p>
+            <div class="focus-chips">
+                <span class="chip">Designator</span>
+                <span class="chip">Part Name</span>
+                <span class="chip">Slot</span>
+                <span class="chip">Nozzle</span>
+            </div>
+        </div>
+
+        <div class="upload-section">
+            <div class="upload-card">
+                <div class="upload-header">
+                    <div class="upload-icon before">📄</div>
+                    <div>
+                        <div class="upload-title">Before File</div>
+                        <div class="upload-subtitle">Original CSV data</div>
+                    </div>
+                </div>
+                <div class="dropzone" id="dropzoneBefore">
+                    <input type="file" id="fileBefore" class="file-input" accept=".csv">
+                    <div class="dropzone-content">
+                        <div class="dropzone-icon">⬆️</div>
+                        <p class="dropzone-text">Drop your CSV file here or click to browse</p>
+                        <p class="dropzone-hint">Supports .csv files only</p>
+                    </div>
+                </div>
+                <div class="file-selected" id="fileBeforeSelected">
+                    <div class="file-icon">✓</div>
+                    <div class="file-info">
+                        <div class="file-name" id="fileBeforeName">filename.csv</div>
+                        <div class="file-size" id="fileBeforeSize">2.4 MB</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="upload-card">
+                <div class="upload-header">
+                    <div class="upload-icon after">📄</div>
+                    <div>
+                        <div class="upload-title">After File</div>
+                        <div class="upload-subtitle">Updated CSV data</div>
+                    </div>
+                </div>
+                <div class="dropzone" id="dropzoneAfter">
+                    <input type="file" id="fileAfter" class="file-input" accept=".csv">
+                    <div class="dropzone-content">
+                        <div class="dropzone-icon">⬆️</div>
+                        <p class="dropzone-text">Drop your CSV file here or click to browse</p>
+                        <p class="dropzone-hint">Supports .csv files only</p>
+                    </div>
+                </div>
+                <div class="file-selected" id="fileAfterSelected">
+                    <div class="file-icon">✓</div>
+                    <div class="file-info">
+                        <div class="file-name" id="fileAfterName">filename.csv</div>
+                        <div class="file-size" id="fileAfterSize">2.4 MB</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="action-section">
+            <button class="btn btn-primary" id="btnCompare" disabled>
+                <span class="btn-icon">🔍</span>
+                <span>Compare Data</span>
+            </button>
+            <button class="btn btn-secondary" id="btnExport" style="display: none;">
+                <span class="btn-icon">📊</span>
+                <span>Export to Excel</span>
+            </button>
+        </div>
+
+        <div class="error-msg" id="errorMsg"></div>
+
+        <div class="loading" id="loading">
+            <div class="loading-dot"></div>
+            <div class="loading-dot"></div>
+            <div class="loading-dot"></div>
+        </div>
+
+        <div id="resultArea">
+            <div class="stats-grid">
+                <div class="stat-card total">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-value" id="totalData">0</div>
+                    <div class="stat-label">Total Compared</div>
+                </div>
+                <div class="stat-card added">
+                    <div class="stat-icon">✨</div>
+                    <div class="stat-value" id="addedCount">0</div>
+                    <div class="stat-label">Data Baru</div>
+                </div>
+                <div class="stat-card deleted">
+                    <div class="stat-icon">🗑️</div>
+                    <div class="stat-value" id="deletedCount">0</div>
+                    <div class="stat-label">Data Hilang</div>
+                </div>
+                <div class="stat-card modified">
+                    <div class="stat-icon">✏️</div>
+                    <div class="stat-value" id="modifiedCount">0</div>
+                    <div class="stat-label">Data Berubah</div>
+                </div>
+            </div>
+
+            <div class="section" id="summarySection" style="display: none;">
+                <div class="section-header">
+                    <div class="section-icon">🔄</div>
+                    <div>
+                        <div class="section-title">Slot Movement Summary</div>
+                        <div class="section-subtitle">Overview of slot changes between files</div>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Part Number</th>
+                                    <th>Slot Before</th>
+                                    <th style="text-align: center;">Qty</th>
+                                    <th style="text-align: center;">Action</th>
+                                    <th>Slot After</th>
+                                </tr>
+                            </thead>
+                            <tbody id="summaryBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-header">
+                    <div class="section-icon">🔍</div>
+                    <div>
+                        <div class="section-title">Detailed Comparison</div>
+                        <div class="section-subtitle">Line-by-line change analysis</div>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th width="120">Status</th>
+                                    <th>Designator</th>
+                                    <th>Part Name</th>
+                                    <th>Slot</th>
+                                    <th>Nozzle</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resultBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let fileBeforeData = null;
+        let fileAfterData = null;
+        let globalResults = [];
+        let globalSummary = [];
+
+        const fileBeforeInput = document.getElementById('fileBefore');
+        const fileAfterInput = document.getElementById('fileAfter');
+        const dropzoneBefore = document.getElementById('dropzoneBefore');
+        const dropzoneAfter = document.getElementById('dropzoneAfter');
+        const fileBeforeSelected = document.getElementById('fileBeforeSelected');
+        const fileAfterSelected = document.getElementById('fileAfterSelected');
+        const fileBeforeName = document.getElementById('fileBeforeName');
+        const fileAfterName = document.getElementById('fileAfterName');
+        const fileBeforeSize = document.getElementById('fileBeforeSize');
+        const fileAfterSize = document.getElementById('fileAfterSize');
+        const btnCompare = document.getElementById('btnCompare');
+        const btnExport = document.getElementById('btnExport');
+        const errorMsg = document.getElementById('errorMsg');
+        const loading = document.getElementById('loading');
+        const resultArea = document.getElementById('resultArea');
+        const summarySection = document.getElementById('summarySection');
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function setupDropzone(dropzone, input) {
+            dropzone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropzone.classList.add('dragover');
+            });
+
+            dropzone.addEventListener('dragleave', () => {
+                dropzone.classList.remove('dragover');
+            });
+
+            dropzone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    input.files = files;
+                    input.dispatchEvent(new Event('change'));
+                }
+            });
+        }
+
+        setupDropzone(dropzoneBefore, fileBeforeInput);
+        setupDropzone(dropzoneAfter, fileAfterInput);
+
+        fileBeforeInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) {
+                const file = e.target.files[0];
+                fileBeforeName.textContent = file.name;
+                fileBeforeSize.textContent = formatFileSize(file.size);
+                fileBeforeSelected.classList.add('show');
+                readCSV(file, (data) => {
+                    fileBeforeData = data;
+                    checkFilesReady();
+                });
+            }
+        });
+
+        fileAfterInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) {
+                const file = e.target.files[0];
+                fileAfterName.textContent = file.name;
+                fileAfterSize.textContent = formatFileSize(file.size);
+                fileAfterSelected.classList.add('show');
+                readCSV(file, (data) => {
+                    fileAfterData = data;
+                    checkFilesReady();
+                });
+            }
+        });
+
+        function readCSV(file, callback) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                const rows = text.split(/\r\n|\n/).filter(row => row.trim() !== '');
+                const delimiter = rows[0].includes(';') ? ';' : ',';
+                const data = rows.map(row => row.split(delimiter).map(cell => cell.trim().replace(/^"|"$/g, '')));
+                callback(data);
+            };
+            reader.readAsText(file);
+        }
+
+        function checkFilesReady() {
+            hideError();
+            if (fileBeforeData && fileAfterData) {
+                btnCompare.disabled = false;
+            }
+        }
+
+        function showError(message) {
+            errorMsg.textContent = message;
+            errorMsg.classList.add('show');
+        }
+
+        function hideError() {
+            errorMsg.classList.remove('show');
+        }
+
+        btnCompare.addEventListener('click', () => {
+            if (!fileBeforeData || !fileAfterData) return;
+            
+            hideError();
+            resultArea.classList.remove('show');
+            btnExport.style.display = 'none';
+            loading.classList.add('show');
+
+            setTimeout(() => {
+                try {
+                    processData(fileBeforeData, fileAfterData);
+                    loading.classList.remove('show');
+                    resultArea.classList.add('show');
+                } catch (err) {
+                    loading.classList.remove('show');
+                    showError('Error: ' + err.message);
+                }
+            }, 500);
+        });
+
+        function parseSlotFormat(rawSlot) {
+            if (!rawSlot || rawSlot.length < 2) return rawSlot;
+            const table = rawSlot[0];
+            let feeder, suffix;
+            const lastChar = rawSlot.slice(-1).toUpperCase();
+            if (lastChar === 'L' || lastChar === 'R') {
+                suffix = lastChar;
+                feeder = rawSlot.slice(1, -1);
+            } else {
+                suffix = '';
+                feeder = rawSlot.slice(1);
+            }
+            const feederNum = parseInt(feeder, 10).toString();
+            let formattedText = 'Table ' + table + ' Feeder no. ' + feederNum;
+            if (suffix === 'L') formattedText += ' Left';
+            if (suffix === 'R') formattedText += ' Right';
+            return formattedText;
+        }
+
+        function processData(before, after) {
+            const requiredHeaders = ['Designator', 'Part Name', 'Slot', 'Nozzle'];
+            const beforeHeaders = before[0];
+            requiredHeaders.forEach(h => {
+                if (!beforeHeaders.includes(h)) {
+                    throw new Error('Header "' + h + '" tidak ditemukan. Pastikan format file sesuai.');
+                }
+            });
+
+            const designatorIdx = beforeHeaders.indexOf('Designator');
+            const partNameIdx = beforeHeaders.indexOf('Part Name');
+            const slotIdx = beforeHeaders.indexOf('Slot');
+            const nozzleIdx = beforeHeaders.indexOf('Nozzle');
+
+            const beforeMap = new Map();
+            const afterMap = new Map();
+
+            for (let i = 1; i < before.length; i++) {
+                const row = before[i];
+                if (row.length > designatorIdx) {
+                    const key = row[designatorIdx];
+                    const rawSlot = row[slotIdx] || '';
+                    beforeMap.set(key, {
+                        partName: row[partNameIdx] || '',
+                        slotRaw: rawSlot,
+                        slotFormatted: parseSlotFormat(rawSlot),
+                        nozzle: row[nozzleIdx] || ''
+                    });
+                }
+            }
+
+            for (let i = 1; i < after.length; i++) {
+                const row = after[i];
+                if (row.length > designatorIdx) {
+                    const key = row[designatorIdx];
+                    const rawSlot = row[slotIdx] || '';
+                    afterMap.set(key, {
+                        partName: row[partNameIdx] || '',
+                        slotRaw: rawSlot,
+                        slotFormatted: parseSlotFormat(rawSlot),
+                        nozzle: row[nozzleIdx] || ''
+                    });
+                }
+            }
+
+            globalResults = [];
+            let addedCount = 0, deletedCount = 0, modifiedCount = 0;
+
+            beforeMap.forEach((beforeVal, key) => {
+                if (!afterMap.has(key)) {
+                    globalResults.push({
+                        status: 'DELETED',
+                        designator: key,
+                        partName: beforeVal.partName,
+                        slotFormatted: beforeVal.slotFormatted,
+                        nozzle: beforeVal.nozzle,
+                        diffs: null
+                    });
+                    deletedCount++;
+                } else {
+                    const afterVal = afterMap.get(key);
+                    const diffs = {};
+                    if (beforeVal.partName !== afterVal.partName) {
+                        diffs.partName = { old: beforeVal.partName, new: afterVal.partName };
+                    }
+                    if (beforeVal.slotRaw !== afterVal.slotRaw) {
+                        diffs.slot = { old: beforeVal.slotFormatted, new: afterVal.slotFormatted };
+                    }
+                    if (beforeVal.nozzle !== afterVal.nozzle) {
+                        diffs.nozzle = { old: beforeVal.nozzle, new: afterVal.nozzle };
+                    }
+                    if (Object.keys(diffs).length > 0) {
+                        globalResults.push({
+                            status: 'MODIFIED',
+                            designator: key,
+                            partName: diffs.partName ? afterVal.partName : beforeVal.partName,
+                            slotFormatted: diffs.slot ? afterVal.slotFormatted : beforeVal.slotFormatted,
+                            nozzle: diffs.nozzle ? afterVal.nozzle : beforeVal.nozzle,
+                            diffs: diffs
+                        });
+                        modifiedCount++;
+                    }
+                }
+            });
+
+            afterMap.forEach((afterVal, key) => {
+                if (!beforeMap.has(key)) {
+                    globalResults.push({
+                        status: 'ADDED',
+                        designator: key,
+                        partName: afterVal.partName,
+                        slotFormatted: afterVal.slotFormatted,
+                        nozzle: afterVal.nozzle,
+                        diffs: null
+                    });
+                    addedCount++;
+                }
+            });
+
+            globalResults.sort((a, b) => {
+                const order = { 'MODIFIED': 1, 'DELETED': 2, 'ADDED': 3 };
+                return order[a.status] - order[b.status];
+            });
+
+            generateSummaryData();
+            renderResults(globalResults, addedCount, deletedCount, modifiedCount, beforeMap.size);
+        }
+
+        function generateSummaryData() {
+            const summaryMap = new Map();
+            globalResults.forEach(res => {
+                if (res.status === 'MODIFIED' && res.diffs && res.diffs.slot) {
+                    const partName = res.partName;
+                    const slotBefore = res.diffs.slot.old;
+                    const slotAfter = res.diffs.slot.new;
+                    const mapKey = partName + '|||' + slotBefore + '|||' + slotAfter;
+
+                    if (!summaryMap.has(mapKey)) {
+                        summaryMap.set(mapKey, {
+                            partName: partName,
+                            slotBefore: slotBefore,
+                            slotAfter: slotAfter,
+                            qty: 1
+                        });
+                    } else {
+                        summaryMap.get(mapKey).qty += 1;
+                    }
+                }
+            });
+
+            globalSummary = Array.from(summaryMap.values()).sort((a, b) => {
+                return a.partName.localeCompare(b.partName) || a.slotBefore.localeCompare(b.slotBefore);
+            });
+        }
+
+        function renderResults(results, addedCount, deletedCount, modifiedCount, totalBefore) {
+            document.getElementById('totalData').textContent = totalBefore;
+            document.getElementById('addedCount').textContent = addedCount;
+            document.getElementById('deletedCount').textContent = deletedCount;
+            document.getElementById('modifiedCount').textContent = modifiedCount;
+
+            const summaryTbody = document.getElementById('summaryBody');
+            summaryTbody.innerHTML = '';
+
+            if (globalSummary.length === 0) {
+                summarySection.style.display = 'none';
+            } else {
+                summarySection.style.display = 'block';
+                globalSummary.forEach(item => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = '<td class="emphasized">' + item.partName + '</td>' +
+                        '<td>' + item.slotBefore + '</td>' +
+                        '<td style="text-align:center;"><span class="qty-badge">' + item.qty + ' EA</span></td>' +
+                        '<td style="text-align:center;"><span class="movement-arrow">→</span></td>' +
+                        '<td style="color: var(--added);">' + item.slotAfter + '</td>';
+                    summaryTbody.appendChild(tr);
+                });
+            }
+
+            const tbody = document.getElementById('resultBody');
+            tbody.innerHTML = '';
+
+            if (results.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><div class="empty-icon">🎉</div><div class="empty-title">100% Match!</div><div class="empty-text">No changes detected between files</div></div></td></tr>';
+            } else {
+                results.forEach(res => {
+                    const tr = document.createElement('tr');
+
+                    const tdStatus = document.createElement('td');
+                    const badge = document.createElement('span');
+                    badge.className = 'status-badge status-' + res.status.toLowerCase();
+                    badge.textContent = res.status;
+                    tdStatus.appendChild(badge);
+
+                    const tdDesignator = document.createElement('td');
+                    tdDesignator.className = 'emphasized';
+                    tdDesignator.textContent = res.designator;
+
+                    function createDiffCell(value, fieldName) {
+                        const td = document.createElement('td');
+                        if (res.diffs && res.diffs[fieldName]) {
+                            td.innerHTML = '<div class="diff-container"><span class="diff-old">' + res.diffs[fieldName].old + '</span><span class="diff-arrow">→</span><span class="diff-new">' + res.diffs[fieldName].new + '</span></div>';
+                        } else {
+                            td.textContent = value;
+                        }
+                        return td;
+                    }
+
+                    function createSlotDiffCell() {
+                        const td = document.createElement('td');
+                        if (res.diffs && res.diffs.slot) {
+                            td.innerHTML = '<div class="diff-container"><span class="diff-old">' + res.diffs.slot.old + '</span><span class="diff-arrow">→</span><span class="diff-new">' + res.diffs.slot.new + '</span></div>';
+                        } else {
+                            td.textContent = res.slotFormatted;
+                        }
+                        return td;
+                    }
+
+                    const tdPartName = createDiffCell(res.partName, 'partName');
+                    const tdSlot = createSlotDiffCell();
+                    const tdNozzle = createDiffCell(res.nozzle, 'nozzle');
+
+                    tr.appendChild(tdStatus);
+                    tr.appendChild(tdDesignator);
+                    tr.appendChild(tdPartName);
+                    tr.appendChild(tdSlot);
+                    tr.appendChild(tdNozzle);
+                    tbody.appendChild(tr);
+                });
+            }
+
+            btnExport.style.display = 'flex';
+        }
+
+        btnExport.addEventListener('click', () => {
+            if (globalResults.length === 0 && globalSummary.length === 0) {
+                showError('Tidak ada data untuk di-export!');
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+
+            const detailData = [["Status", "Designator", "Part Name (Before)", "Part Name (After)", "Slot (Before)", "Slot (After)", "Nozzle (Before)", "Nozzle (After)"]];
+            globalResults.forEach(res => {
+                detailData.push([
+                    res.status,
+                    res.designator,
+                    res.diffs?.partName?.old || (res.status === 'ADDED' ? '-' : res.partName),
+                    res.diffs?.partName?.new || (res.status === 'DELETED' ? '-' : res.partName),
+                    res.diffs?.slot?.old || (res.status === 'ADDED' ? '-' : res.slotFormatted),
+                    res.diffs?.slot?.new || (res.status === 'DELETED' ? '-' : res.slotFormatted),
+                    res.diffs?.nozzle?.old || (res.status === 'ADDED' ? '-' : res.nozzle),
+                    res.diffs?.nozzle?.new || (res.status === 'DELETED' ? '-' : res.nozzle)
+                ]);
+            });
+            const wsDetail = XLSX.utils.aoa_to_sheet(detailData);
+            wsDetail['!cols'] = [{wch: 12}, {wch: 15}, {wch: 22}, {wch: 22}, {wch: 30}, {wch: 30}, {wch: 15}, {wch: 15}];
+            XLSX.utils.book_append_sheet(wb, wsDetail, "Detail Comparison");
+
+            if (globalSummary.length > 0) {
+                const summaryData = [["Part Number", "Slot Before", "Qty", "Action", "Slot After"]];
+                globalSummary.forEach(item => {
+                    summaryData.push([item.partName, item.slotBefore, item.qty + ' EA', '->', item.slotAfter]);
+                });
+                const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
+                wsSummary['!cols'] = [{wch: 22}, {wch: 30}, {wch: 10}, {wch: 10}, {wch: 30}];
+                XLSX.utils.book_append_sheet(wb, wsSummary, "Summary Movement");
+            }
+
+            XLSX.writeFile(wb, "CSV_Comparison_Report.xlsx");
+        });
+
+        btnCompare.disabled = true;
+    </script>
+</body>
+</html>
